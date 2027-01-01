@@ -1,7 +1,7 @@
 """Typed, allowlisted Nmap wrapper for the isolated lab.
 
-These are ordinary Python functions, not an MCP server. The model never calls
-them: a person picks the target on the command line.
+agent.py uses this from the command line, and mcp_server.py exposes it over MCP.
+Both go through the same checks.
 """
 import ipaddress
 import os
@@ -83,6 +83,7 @@ def run_nmap(request: NmapScanRequest) -> str:
     try:
         result = subprocess.run(
             build_command(request),  # argument list, so no shell is involved
+            stdin=subprocess.DEVNULL,  # keep nmap away from the MCP server's input
             capture_output=True, text=True, timeout=180,
         )
     except FileNotFoundError:

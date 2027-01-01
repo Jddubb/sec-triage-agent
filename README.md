@@ -29,11 +29,31 @@ python evals.py --live                # also scores the model, uses the API
 
 Only scan machines you own or have permission to test. Set `TRIAGE_MODEL` to use a different Claude model.
 
+## MCP server
+
+`mcp_server.py` offers the same scan to an MCP client such as Claude Desktop, built with the official MCP Python SDK. It has one tool (`scan_lab_host`), one resource (`lab://policy`), and one prompt (`triage_host`). Add it to `claude_desktop_config.json`, using full paths:
+
+```json
+{
+  "mcpServers": {
+    "sec-triage-lab": {
+      "command": "C:\\path\\to\\sec-triage-agent\\.venv\\Scripts\\python.exe",
+      "args": ["C:\\path\\to\\sec-triage-agent\\mcp_server.py"],
+      "env": { "LAB_SUBNET": "192.168.50.0/24" }
+    }
+  }
+}
+```
+
+On Mac or Linux the command is `.venv/bin/python`. Nmap has to be installed on the same computer.
+
+The triage agent does not use this server, on purpose. The model in `agent.py` reads untrusted logs, so it gets no tools. Over MCP, the client's model can request scans and also reads the results, so a hostile banner could try to steer it. The subnet, port, and script limits hold either way, but keep per-call approval turned on in the client.
+
 ## How it limits damage
 
 Log text is attacker controlled. Anyone who can set an HTTP banner or a username can write to this agent, so the design assumes an injection will eventually get through.
 
-The model has no tools. It returns text in a fixed schema, and a person picks any scan target on the command line. Scan requests are validated against one private subnet, a port limit, and a short script allowlist, then passed to Nmap as an argument list with no shell.
+The model in the triage agent has no tools. It returns text in a fixed schema, and a person picks any scan target on the command line. Scan requests are validated against one private subnet, a port limit, and a short script allowlist, then passed to Nmap as an argument list with no shell.
 
 The guard cuts suspicious text out of a line but keeps whatever came before it, and shows the full original line to the reviewer. Dropping whole lines would let an attacker hide evidence by adding an injection phrase to it.
 
